@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React from 'react'
 import type { Plugin, PluginTabProps } from '@cmdide/plugin-sdk'
 
 const STORAGE_KEY = 'ai-plugin:chat-manager'
@@ -6,20 +6,23 @@ const DEFAULT_BASE_URL = 'http://localhost:11434'
 const DEFAULT_TITLE = 'New chat'
 
 const CSS = `
-.ai-manager{display:flex;height:100%;min-height:0;background:
-  radial-gradient(circle at top left, rgba(255,191,105,.10), transparent 28%),
-  radial-gradient(circle at top right, rgba(109,211,182,.12), transparent 30%),
-  linear-gradient(180deg, rgba(10,16,24,.98), rgba(14,22,31,.98));
+.ai-manager{height:100%;padding:16px;background:
+  radial-gradient(circle at top left, rgba(255,191,105,.08), transparent 26%),
+  radial-gradient(circle at top right, rgba(109,211,182,.10), transparent 30%),
+  linear-gradient(180deg, rgba(13,18,26,.98), rgba(16,21,29,.98));
   color:#e8eef6;font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace}
 .ai-manager *{box-sizing:border-box}
-.ai-manager__sidebar{width:320px;min-width:320px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(20,29,40,.96), rgba(11,18,27,.96))}
+.ai-manager__shell{display:flex;height:100%;min-height:0;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:
+  linear-gradient(180deg, rgba(20,27,37,.96), rgba(11,17,24,.98));
+  box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.ai-manager__sidebar{width:310px;min-width:310px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(20,29,40,.97), rgba(10,16,23,.98))}
 .ai-manager__main{flex:1;min-width:0;display:flex;flex-direction:column}
 .ai-manager__topbar{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
-.ai-manager__eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ai-manager__eyebrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .ai-manager__title-wrap{display:flex;flex-direction:column;gap:4px}
 .ai-manager__eyebrow-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,238,246,.54)}
 .ai-manager__title{font-size:18px;font-weight:700;line-height:1.1}
-.ai-manager__subtitle{font-size:11px;line-height:1.5;color:rgba(232,238,246,.65)}
+.ai-manager__subtitle{font-size:11px;line-height:1.5;color:rgba(232,238,246,.66);max-width:220px}
 .ai-manager__status{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 11px;font-size:11px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)}
 .ai-manager__status-dot{width:8px;height:8px;border-radius:999px;background:#8a95a5;box-shadow:0 0 0 4px rgba(138,149,165,.12)}
 .ai-manager__status--online .ai-manager__status-dot{background:#6dd3b6;box-shadow:0 0 0 4px rgba(109,211,182,.15)}
@@ -29,14 +32,14 @@ const CSS = `
 .ai-manager__field-row{display:flex;gap:10px;align-items:center}
 .ai-manager__label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,238,246,.56)}
 .ai-manager__input,.ai-manager__textarea,.ai-manager__button{font:inherit}
-.ai-manager__input,.ai-manager__textarea{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(7,13,20,.72);color:#ecf3fb;padding:11px 12px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.ai-manager__input,.ai-manager__textarea,.ai-manager__readout{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(7,13,20,.72);color:#ecf3fb;padding:11px 12px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.ai-manager__readout{min-height:44px;display:flex;align-items:center}
 .ai-manager__input:focus,.ai-manager__textarea:focus{border-color:rgba(109,211,182,.7);box-shadow:0 0 0 3px rgba(109,211,182,.12);background:rgba(9,16,23,.92)}
 .ai-manager__textarea{resize:none;line-height:1.55}
 .ai-manager__button{border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.05);color:#eff5fd;padding:10px 12px;border-radius:12px;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease,color .16s ease}
 .ai-manager__button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
 .ai-manager__button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .ai-manager__button--primary{background:linear-gradient(135deg, rgba(109,211,182,.22), rgba(255,191,105,.18));border-color:rgba(109,211,182,.38)}
-.ai-manager__button--primary:hover{background:linear-gradient(135deg, rgba(109,211,182,.28), rgba(255,191,105,.24))}
 .ai-manager__button--ghost{background:transparent}
 .ai-manager__button--danger:hover{border-color:rgba(255,142,110,.35);color:#ffb8a6;background:rgba(255,142,110,.10)}
 .ai-manager__button-row{display:flex;gap:10px;flex-wrap:wrap}
@@ -68,7 +71,7 @@ const CSS = `
 .ai-manager__main-actions{display:flex;gap:10px;flex-wrap:wrap}
 .ai-manager__settings-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .ai-manager__messages{flex:1;min-height:0;overflow:auto;padding:20px 22px 18px}
-.ai-manager__empty{max-width:760px;margin:0 auto;padding:38px 20px 24px;display:grid;gap:18px}
+.ai-manager__empty{max-width:860px;margin:0 auto;padding:22px 8px;display:grid;gap:18px}
 .ai-manager__empty-card{padding:22px;border-radius:22px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02))}
 .ai-manager__empty-title{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:10px}
 .ai-manager__empty-text{font-size:13px;line-height:1.7;color:rgba(232,238,246,.68)}
@@ -103,10 +106,11 @@ const CSS = `
 .ai-manager__spinner::before{content:'';width:11px;height:11px;border-radius:999px;border:2px solid rgba(255,255,255,.18);border-top-color:#6dd3b6;animation:ai-manager-spin .8s linear infinite}
 .ai-manager__footer-note{font-size:11px;color:rgba(232,238,246,.52)}
 @keyframes ai-manager-spin{to{transform:rotate(360deg)}}
-@media (max-width:980px){
-  .ai-manager{flex-direction:column}
-  .ai-manager__sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid rgba(255,255,255,.08);max-height:50%}
-  .ai-manager__chat-list{max-height:280px}
+@media (max-width:1080px){
+  .ai-manager{padding:10px}
+  .ai-manager__shell{flex-direction:column}
+  .ai-manager__sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid rgba(255,255,255,.08);max-height:52%}
+  .ai-manager__chat-list{max-height:260px}
   .ai-manager__main-title-wrap{min-width:0}
 }
 `
@@ -145,20 +149,27 @@ interface PersistedState {
 
 interface OllamaModel {
   name: string
-  model?: string
-  modified_at?: string
   size?: number
   details?: {
-    family?: string
     parameter_size?: string
     quantization_level?: string
   }
 }
 
 interface OllamaResponseMessage {
-  role?: string
   content?: string
   thinking?: string
+}
+
+interface AiChatManagerState {
+  data: PersistedState
+  baseUrlDraft: string
+  models: OllamaModel[]
+  runningModels: string[]
+  connectionState: StatusState
+  modelsError: string
+  sendingChatId: string | null
+  showSystemPrompt: boolean
 }
 
 function injectStyles() {
@@ -295,8 +306,8 @@ function formatBytes(bytes?: number) {
 }
 
 function getChatPreview(chat: ChatSession) {
-  const lastAssistant = [...chat.messages].reverse().find(message => message.content.trim())
-  if (lastAssistant) return lastAssistant.content
+  const lastMessage = [...chat.messages].reverse().find(message => message.content.trim())
+  if (lastMessage) return lastMessage.content
   if (chat.draft.trim()) return chat.draft.trim()
   return 'No messages yet'
 }
@@ -307,17 +318,17 @@ function renderMessageContent(text: string, onRun?: (code: string) => void) {
 
   const parts: React.ReactNode[] = []
   let cursor = 0
-  let partKey = 0
+  let key = 0
 
   for (const match of matches) {
     const index = match.index ?? 0
     if (index > cursor) {
-      parts.push(<span key={`text-${partKey++}`}>{text.slice(cursor, index)}</span>)
+      parts.push(<span key={`text-${key++}`}>{text.slice(cursor, index)}</span>)
     }
     const language = match[1]?.trim() || 'code'
     const code = match[2]?.trim() ?? ''
     parts.push(
-      <div key={`code-${partKey++}`} className="ai-manager__code">
+      <div key={`code-${key++}`} className="ai-manager__code">
         <div className="ai-manager__code-top">
           <span className="ai-manager__code-lang">{language}</span>
           {onRun && code && (
@@ -333,7 +344,7 @@ function renderMessageContent(text: string, onRun?: (code: string) => void) {
   }
 
   if (cursor < text.length) {
-    parts.push(<span key={`text-${partKey++}`}>{text.slice(cursor)}</span>)
+    parts.push(<span key={`text-${key++}`}>{text.slice(cursor)}</span>)
   }
 
   return parts
@@ -358,152 +369,194 @@ async function readJson(url: string, init?: RequestInit) {
   return response.json()
 }
 
-function AiChatManagerTab({ context }: PluginTabProps) {
-  injectStyles()
+class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerState> {
+  private bottomRef = React.createRef<HTMLDivElement>()
+  private abortController: AbortController | null = null
 
-  const [state, setState] = useState<PersistedState>(loadState)
-  const [baseUrlDraft, setBaseUrlDraft] = useState(() => loadState().baseUrl)
-  const [models, setModels] = useState<OllamaModel[]>([])
-  const [runningModels, setRunningModels] = useState<string[]>([])
-  const [connectionState, setConnectionState] = useState<StatusState>('idle')
-  const [modelsError, setModelsError] = useState('')
-  const [sendingChatId, setSendingChatId] = useState<string | null>(null)
-  const [showSystemPrompt, setShowSystemPrompt] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const abortRef = useRef<AbortController | null>(null)
-
-  const activeChat = useMemo(() => {
-    return state.chats.find(chat => chat.id === state.selectedChatId) ?? state.chats[0] ?? null
-  }, [state.chats, state.selectedChatId])
-
-  const sortedChats = useMemo(() => {
-    return [...state.chats].sort((a, b) => {
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    })
-  }, [state.chats])
-
-  useEffect(() => {
-    saveState(state)
-  }, [state])
-
-  useEffect(() => {
-    setBaseUrlDraft(state.baseUrl)
-  }, [state.baseUrl])
-
-  useEffect(() => {
-    if (activeChat?.systemPrompt) setShowSystemPrompt(true)
-  }, [activeChat?.id, activeChat?.systemPrompt])
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [activeChat?.messages.length, sendingChatId])
-
-  useEffect(() => {
-    return () => abortRef.current?.abort()
-  }, [])
-
-  const patchState = (updater: (current: PersistedState) => PersistedState) => {
-    setState(current => ensureStateShape(updater(current)))
+  constructor(props: PluginTabProps) {
+    super(props)
+    injectStyles()
+    const data = loadState()
+    const activeChat = data.chats.find(chat => chat.id === data.selectedChatId) ?? data.chats[0]
+    this.state = {
+      data,
+      baseUrlDraft: data.baseUrl,
+      models: [],
+      runningModels: [],
+      connectionState: 'idle',
+      modelsError: '',
+      sendingChatId: null,
+      showSystemPrompt: Boolean(activeChat?.systemPrompt),
+    }
   }
 
-  const patchChat = (chatId: string, updater: (chat: ChatSession) => ChatSession) => {
-    patchState(current => ({
+  componentDidMount() {
+    this.refreshModels(this.state.data.baseUrl).catch(() => {})
+  }
+
+  componentDidUpdate(prevProps: PluginTabProps, prevState: AiChatManagerState) {
+    if (prevState.data !== this.state.data) {
+      saveState(this.state.data)
+    }
+
+    const prevActive = this.getActiveChat(prevState.data)
+    const active = this.getActiveChat()
+    const previousCount = prevActive?.messages.length ?? 0
+    const currentCount = active?.messages.length ?? 0
+    if (previousCount !== currentCount || prevState.sendingChatId !== this.state.sendingChatId) {
+      window.setTimeout(() => {
+        this.bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+      }, 0)
+    }
+  }
+
+  componentWillUnmount() {
+    this.abortController?.abort()
+  }
+
+  private getActiveChat(data = this.state.data) {
+    return data.chats.find(chat => chat.id === data.selectedChatId) ?? data.chats[0] ?? null
+  }
+
+  private updateData(updater: (current: PersistedState) => PersistedState, extras?: Partial<AiChatManagerState>) {
+    this.setState(prev => {
+      const nextState: AiChatManagerState = {
+        ...prev,
+        ...extras,
+        data: ensureStateShape(updater(prev.data)),
+      }
+      return nextState
+    })
+  }
+
+  private updateChat(chatId: string, updater: (chat: ChatSession) => ChatSession, extras?: Partial<AiChatManagerState>) {
+    this.updateData(current => ({
       ...current,
       chats: current.chats.map(chat => chat.id === chatId ? updater(chat) : chat),
-    }))
+    }), extras)
   }
 
-  const commitBaseUrl = (input = baseUrlDraft) => {
-    const normalized = normalizeBaseUrl(input)
-    setBaseUrlDraft(normalized)
-    patchState(current => ({ ...current, baseUrl: normalized }))
+  private selectChat = (chatId: string) => {
+    const selected = this.state.data.chats.find(chat => chat.id === chatId)
+    this.updateData(current => ({
+      ...current,
+      selectedChatId: chatId,
+    }), {
+      showSystemPrompt: Boolean(selected?.systemPrompt),
+    })
+  }
+
+  private createNewChat = () => {
+    const chat = createChat(this.state.data.defaultModel || this.state.models[0]?.name || '')
+    this.updateData(current => ({
+      ...current,
+      selectedChatId: chat.id,
+      chats: [chat, ...current.chats],
+    }), {
+      showSystemPrompt: false,
+    })
+  }
+
+  private deleteChat = (chatId: string) => {
+    this.setState(prev => {
+      const remaining = prev.data.chats.filter(chat => chat.id !== chatId)
+      let nextData: PersistedState
+      let showSystemPrompt = false
+
+      if (remaining.length === 0) {
+        const replacement = createChat(prev.data.defaultModel || prev.models[0]?.name || '')
+        nextData = ensureStateShape({
+          ...prev.data,
+          selectedChatId: replacement.id,
+          chats: [replacement],
+        })
+      } else {
+        const selectedChatId = prev.data.selectedChatId === chatId
+          ? remaining[0].id
+          : prev.data.selectedChatId
+        nextData = ensureStateShape({
+          ...prev.data,
+          selectedChatId,
+          chats: remaining,
+        })
+        const nextActive = remaining.find(chat => chat.id === selectedChatId) ?? remaining[0]
+        showSystemPrompt = Boolean(nextActive?.systemPrompt)
+      }
+
+      return {
+        data: nextData,
+        showSystemPrompt,
+      }
+    })
+  }
+
+  private commitBaseUrl = (value = this.state.baseUrlDraft) => {
+    const normalized = normalizeBaseUrl(value)
+    this.setState(prev => ({
+      baseUrlDraft: normalized,
+      data: ensureStateShape({
+        ...prev.data,
+        baseUrl: normalized,
+      }),
+    }))
     return normalized
   }
 
-  const refreshModels = async (overrideBaseUrl?: string) => {
-    const endpoint = normalizeBaseUrl(overrideBaseUrl ?? state.baseUrl)
-    setConnectionState('loading')
-    setModelsError('')
+  private refreshModels = async (overrideBaseUrl?: string) => {
+    const endpoint = normalizeBaseUrl(overrideBaseUrl ?? this.state.data.baseUrl)
+    this.setState({
+      connectionState: 'loading',
+      modelsError: '',
+    })
 
     try {
       const [tagsData, psData] = await Promise.all([
         readJson(`${endpoint}/api/tags`),
         readJson(`${endpoint}/api/ps`).catch(() => ({ models: [] })),
       ])
-      const discoveredModels = Array.isArray(tagsData?.models) ? tagsData.models as OllamaModel[] : []
-      const running = Array.isArray(psData?.models)
-        ? psData.models.map((item: any) => typeof item?.name === 'string' ? item.name : '').filter(Boolean)
+
+      const models = Array.isArray(tagsData?.models) ? tagsData.models as OllamaModel[] : []
+      const runningModels = Array.isArray(psData?.models)
+        ? psData.models
+            .map((item: any) => typeof item?.name === 'string' ? item.name : '')
+            .filter(Boolean)
         : []
 
-      setModels(discoveredModels)
-      setRunningModels(running)
-      setConnectionState('online')
-      setModelsError('')
+      this.setState(prev => {
+        const defaultModel = prev.data.defaultModel && models.some(model => model.name === prev.data.defaultModel)
+          ? prev.data.defaultModel
+          : models[0]?.name ?? prev.data.defaultModel
 
-      patchState(current => {
-        const nextDefaultModel = current.defaultModel && discoveredModels.some(model => model.name === current.defaultModel)
-          ? current.defaultModel
-          : discoveredModels[0]?.name ?? current.defaultModel
-
-        const nextChats = current.chats.map(chat => {
-          if (chat.model) return chat
-          return { ...chat, model: nextDefaultModel }
-        })
+        const chats = prev.data.chats.map(chat => chat.model ? chat : { ...chat, model: defaultModel })
 
         return {
-          ...current,
-          baseUrl: endpoint,
-          defaultModel: nextDefaultModel,
-          chats: nextChats,
+          baseUrlDraft: endpoint,
+          models,
+          runningModels,
+          connectionState: 'online',
+          modelsError: '',
+          data: ensureStateShape({
+            ...prev.data,
+            baseUrl: endpoint,
+            defaultModel,
+            chats,
+          }),
         }
       })
     } catch (error: any) {
-      setConnectionState('offline')
-      setModelsError(error?.message ?? 'Unable to reach Ollama.')
+      this.setState({
+        connectionState: 'offline',
+        modelsError: error?.message ?? 'Unable to reach Ollama.',
+      })
     }
   }
 
-  useEffect(() => {
-    refreshModels(state.baseUrl)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const createNewChat = () => {
-    const chat = createChat(state.defaultModel || models[0]?.name || '')
-    patchState(current => ({
-      ...current,
-      selectedChatId: chat.id,
-      chats: [chat, ...current.chats],
-    }))
-  }
-
-  const deleteChat = (chatId: string) => {
-    patchState(current => {
-      const remaining = current.chats.filter(chat => chat.id !== chatId)
-      if (remaining.length === 0) {
-        const replacement = createChat(current.defaultModel || models[0]?.name || '')
-        return {
-          ...current,
-          selectedChatId: replacement.id,
-          chats: [replacement],
-        }
-      }
-      const selectedChatId = current.selectedChatId === chatId
-        ? remaining[0].id
-        : current.selectedChatId
-      return {
-        ...current,
-        selectedChatId,
-        chats: remaining,
-      }
-    })
-  }
-
-  const sendMessage = async () => {
-    if (!activeChat || sendingChatId) return
+  private sendMessage = async () => {
+    const activeChat = this.getActiveChat()
+    if (!activeChat || this.state.sendingChatId) return
 
     const content = activeChat.draft.trim()
-    const model = activeChat.model.trim() || state.defaultModel || models[0]?.name || ''
+    const model = activeChat.model.trim() || this.state.data.defaultModel || this.state.models[0]?.name || ''
     if (!content || !model) return
 
     const userMessage: ChatMessage = {
@@ -513,30 +566,27 @@ function AiChatManagerTab({ context }: PluginTabProps) {
       createdAt: nowIso(),
     }
 
-    const nextTitle = activeChat.title === DEFAULT_TITLE && activeChat.messages.length === 0
-      ? deriveTitle(content)
-      : activeChat.title
-
-    patchChat(activeChat.id, chat => ({
-      ...chat,
-      title: nextTitle,
+    const targetChat: ChatSession = {
+      ...activeChat,
+      title: activeChat.title === DEFAULT_TITLE && activeChat.messages.length === 0
+        ? deriveTitle(content)
+        : activeChat.title,
       model,
       draft: '',
       updatedAt: nowIso(),
-      messages: [...chat.messages, userMessage],
+      messages: [...activeChat.messages, userMessage],
+    }
+
+    this.abortController = new AbortController()
+    this.setState(prev => ({
+      sendingChatId: activeChat.id,
+      data: ensureStateShape({
+        ...prev.data,
+        chats: prev.data.chats.map(chat => chat.id === activeChat.id ? targetChat : chat),
+      }),
     }))
 
-    const controller = new AbortController()
-    abortRef.current = controller
-    setSendingChatId(activeChat.id)
-
     try {
-      const baseUrl = normalizeBaseUrl(state.baseUrl)
-      const targetChat = {
-        ...activeChat,
-        model,
-        messages: [...activeChat.messages, userMessage],
-      }
       const payloadMessages = [
         ...(targetChat.systemPrompt.trim()
           ? [{ role: 'system', content: targetChat.systemPrompt.trim() }]
@@ -547,7 +597,7 @@ function AiChatManagerTab({ context }: PluginTabProps) {
         })),
       ]
 
-      const data = await readJson(`${baseUrl}/api/chat`, {
+      const data = await readJson(`${normalizeBaseUrl(this.state.data.baseUrl)}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -557,7 +607,7 @@ function AiChatManagerTab({ context }: PluginTabProps) {
           stream: false,
           messages: payloadMessages,
         }),
-        signal: controller.signal,
+        signal: this.abortController.signal,
       })
 
       const message = (data?.message ?? {}) as OllamaResponseMessage
@@ -571,416 +621,403 @@ function AiChatManagerTab({ context }: PluginTabProps) {
         createdAt: nowIso(),
       }
 
-      patchChat(activeChat.id, chat => ({
+      this.updateChat(activeChat.id, chat => ({
         ...chat,
-        model,
         updatedAt: nowIso(),
         messages: [...chat.messages, assistantMessage],
-      }))
-      refreshModels(baseUrl).catch(() => {})
+      }), {
+        sendingChatId: null,
+      })
+      this.abortController = null
+      this.refreshModels().catch(() => {})
     } catch (error: any) {
-      const aborted = error?.name === 'AbortError'
-      const failureMessage: ChatMessage = {
+      const assistantMessage: ChatMessage = {
         id: createId(),
         role: 'assistant',
-        content: aborted ? 'Request cancelled.' : `Error: ${error?.message ?? 'Unknown Ollama error.'}`,
+        content: error?.name === 'AbortError'
+          ? 'Request cancelled.'
+          : `Error: ${error?.message ?? 'Unknown Ollama error.'}`,
         createdAt: nowIso(),
         error: true,
       }
-      patchChat(activeChat.id, chat => ({
+
+      this.updateChat(activeChat.id, chat => ({
         ...chat,
         updatedAt: nowIso(),
-        messages: [...chat.messages, failureMessage],
-      }))
-    } finally {
-      abortRef.current = null
-      setSendingChatId(null)
+        messages: [...chat.messages, assistantMessage],
+      }), {
+        sendingChatId: null,
+      })
+      this.abortController = null
     }
   }
 
-  const handleRun = (code: string) => {
-    context.executeCommand?.(code)
-  }
+  render() {
+    const { context } = this.props
+    const { data, baseUrlDraft, models, runningModels, connectionState, modelsError, sendingChatId, showSystemPrompt } = this.state
+    const activeChat = this.getActiveChat()
+    const sortedChats = [...data.chats].sort((a, b) => {
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    })
 
-  const statusClass = connectionState === 'online'
-    ? 'ai-manager__status ai-manager__status--online'
-    : connectionState === 'offline'
-      ? 'ai-manager__status ai-manager__status--offline'
-      : 'ai-manager__status'
+    const statusClass = connectionState === 'online'
+      ? 'ai-manager__status ai-manager__status--online'
+      : connectionState === 'offline'
+        ? 'ai-manager__status ai-manager__status--offline'
+        : 'ai-manager__status'
 
-  return (
-    <div className="ai-manager">
-      <aside className="ai-manager__sidebar">
-        <div className="ai-manager__topbar">
-          <div className="ai-manager__eyebrow">
-            <div className="ai-manager__title-wrap">
-              <div className="ai-manager__eyebrow-label">Local AI Workspace</div>
-              <div className="ai-manager__title">AI Chat Manager</div>
-              <div className="ai-manager__subtitle">Ollama-backed chats with persistent local sessions.</div>
-            </div>
-            <div className={statusClass}>
-              <span className="ai-manager__status-dot" />
-              <span>
-                {connectionState === 'online' && 'Ollama online'}
-                {connectionState === 'offline' && 'Ollama offline'}
-                {connectionState === 'loading' && 'Checking'}
-                {connectionState === 'idle' && 'Not checked'}
-              </span>
-            </div>
-          </div>
-
-          <div className="ai-manager__controls">
-            <div className="ai-manager__field">
-              <label className="ai-manager__label">Ollama endpoint</label>
-              <div className="ai-manager__field-row">
-                <input
-                  className="ai-manager__input"
-                  value={baseUrlDraft}
-                  placeholder={DEFAULT_BASE_URL}
-                  onChange={e => setBaseUrlDraft(e.target.value)}
-                  onBlur={() => {
-                    const next = commitBaseUrl()
-                    refreshModels(next).catch(() => {})
-                  }}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      const next = commitBaseUrl()
-                      refreshModels(next).catch(() => {})
-                    }
-                  }}
-                />
+    return (
+      <div className="ai-manager">
+        <div className="ai-manager__shell">
+          <aside className="ai-manager__sidebar">
+            <div className="ai-manager__topbar">
+              <div className="ai-manager__eyebrow">
+                <div className="ai-manager__title-wrap">
+                  <div className="ai-manager__eyebrow-label">Local AI Workspace</div>
+                  <div className="ai-manager__title">AI Chat Manager</div>
+                  <div className="ai-manager__subtitle">Ollama-backed chats with a two-panel manager instead of a full-screen takeover.</div>
+                </div>
+                <div className={statusClass}>
+                  <span className="ai-manager__status-dot" />
+                  <span>
+                    {connectionState === 'online' && 'Ollama online'}
+                    {connectionState === 'offline' && 'Ollama offline'}
+                    {connectionState === 'loading' && 'Checking'}
+                    {connectionState === 'idle' && 'Not checked'}
+                  </span>
+                </div>
               </div>
-              <div className="ai-manager__hint">Default local API endpoint from Ollama is `http://localhost:11434`.</div>
-            </div>
 
-            <div className="ai-manager__button-row">
-              <button className="ai-manager__button ai-manager__button--primary" onClick={createNewChat}>
-                New chat
-              </button>
-              <button className="ai-manager__button" onClick={() => refreshModels().catch(() => {})}>
-                Refresh models
-              </button>
-              {context.executeCommand && (
-                <button className="ai-manager__button ai-manager__button--ghost" onClick={() => context.executeCommand?.('ollama list')}>
-                  Run `ollama list`
-                </button>
-              )}
-            </div>
-
-            {modelsError && <div className="ai-manager__error">{modelsError}</div>}
-          </div>
-        </div>
-
-        <div className="ai-manager__models">
-          <div className="ai-manager__chat-list-header">
-            <div className="ai-manager__chat-list-title">Running models</div>
-          </div>
-          <div className="ai-manager__chips">
-            {runningModels.length > 0 ? runningModels.map(name => (
-              <span key={name} className="ai-manager__chip ai-manager__chip--active">{name}</span>
-            )) : (
-              <span className="ai-manager__chip">No active models</span>
-            )}
-          </div>
-        </div>
-
-        <div className="ai-manager__chat-list">
-          <div className="ai-manager__chat-list-header">
-            <div className="ai-manager__chat-list-title">Chats</div>
-            <span className="ai-manager__hint">{state.chats.length} saved</span>
-          </div>
-
-          {sortedChats.length === 0 ? (
-            <div className="ai-manager__chat-list-empty">Create your first chat to start talking to a local Ollama model.</div>
-          ) : (
-            sortedChats.map(chat => (
-              <button
-                key={chat.id}
-                className={`ai-manager__chat-item${chat.id === activeChat?.id ? ' ai-manager__chat-item--active' : ''}`}
-                onClick={() => patchState(current => ({ ...current, selectedChatId: chat.id }))}
-              >
-                <div className="ai-manager__chat-item-main">
-                  <div className="ai-manager__chat-item-title">{chat.title}</div>
-                  <div className="ai-manager__chat-item-meta">
-                    <span>{chat.model || 'No model'}</span>
-                    <span>{chat.messages.length} msgs</span>
-                    <span>{formatRelative(chat.updatedAt)}</span>
+              <div className="ai-manager__controls">
+                <div className="ai-manager__field">
+                  <label className="ai-manager__label">Ollama endpoint</label>
+                  <div className="ai-manager__field-row">
+                    <input
+                      className="ai-manager__input"
+                      value={baseUrlDraft}
+                      placeholder={DEFAULT_BASE_URL}
+                      onChange={event => this.setState({ baseUrlDraft: event.target.value })}
+                      onBlur={() => {
+                        const next = this.commitBaseUrl()
+                        this.refreshModels(next).catch(() => {})
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') {
+                          const next = this.commitBaseUrl()
+                          this.refreshModels(next).catch(() => {})
+                        }
+                      }}
+                    />
                   </div>
-                  <div className="ai-manager__chat-item-preview">{getChatPreview(chat)}</div>
-                </div>
-                <span
-                  className="ai-manager__button ai-manager__button--ghost ai-manager__chat-item-delete"
-                  onClick={event => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    deleteChat(chat.id)
-                  }}
-                >
-                  Delete
-                </span>
-              </button>
-            ))
-          )}
-        </div>
-      </aside>
-
-      <section className="ai-manager__main">
-        {activeChat && (
-          <>
-            <div className="ai-manager__main-header">
-              <div className="ai-manager__main-row">
-                <div className="ai-manager__main-title-wrap">
-                  <input
-                    className="ai-manager__input ai-manager__main-title"
-                    value={activeChat.title}
-                    onChange={e => patchChat(activeChat.id, chat => ({
-                      ...chat,
-                      title: e.target.value || DEFAULT_TITLE,
-                      updatedAt: nowIso(),
-                    }))}
-                  />
-                  <div className="ai-manager__main-meta">
-                    <span className="ai-manager__pill"><strong>{activeChat.messages.length}</strong> messages</span>
-                    <span className="ai-manager__pill"><strong>{activeChat.model || 'unassigned'}</strong> model</span>
-                    {context.cwd && <span className="ai-manager__pill">cwd: <strong>{context.cwd}</strong></span>}
-                    <span className="ai-manager__pill">updated <strong>{formatRelative(activeChat.updatedAt)}</strong></span>
-                  </div>
+                  <div className="ai-manager__hint">Default local API endpoint from Ollama is `http://localhost:11434`.</div>
                 </div>
 
-                <div className="ai-manager__main-actions">
-                  <button className="ai-manager__button" onClick={() => setShowSystemPrompt(open => !open)}>
-                    {showSystemPrompt ? 'Hide system prompt' : 'Show system prompt'}
+                <div className="ai-manager__button-row">
+                  <button className="ai-manager__button ai-manager__button--primary" onClick={this.createNewChat}>
+                    New chat
                   </button>
-                  <button
-                    className="ai-manager__button ai-manager__button--danger"
-                    onClick={() => patchChat(activeChat.id, chat => ({
-                      ...chat,
-                      messages: [],
-                      updatedAt: nowIso(),
-                    }))}
-                    disabled={activeChat.messages.length === 0}
-                  >
-                    Clear chat
+                  <button className="ai-manager__button" onClick={() => this.refreshModels().catch(() => {})}>
+                    Refresh models
                   </button>
-                </div>
-              </div>
-
-              <div className="ai-manager__settings-grid">
-                <div className="ai-manager__field">
-                  <label className="ai-manager__label">Model</label>
-                  <input
-                    className="ai-manager__input"
-                    list="ai-manager-models"
-                    value={activeChat.model}
-                    placeholder={state.defaultModel || models[0]?.name || 'llama3.2'}
-                    onChange={e => patchChat(activeChat.id, chat => ({
-                      ...chat,
-                      model: e.target.value,
-                      updatedAt: nowIso(),
-                    }))}
-                    onBlur={e => patchState(current => ({
-                      ...current,
-                      defaultModel: e.target.value.trim() || current.defaultModel,
-                    }))}
-                  />
-                  <datalist id="ai-manager-models">
-                    {models.map(model => (
-                      <option key={model.name} value={model.name}>
-                        {[
-                          model.details?.parameter_size,
-                          model.details?.quantization_level,
-                          formatBytes(model.size),
-                        ].filter(Boolean).join(' • ')}
-                      </option>
-                    ))}
-                  </datalist>
-                </div>
-
-                <div className="ai-manager__field">
-                  <label className="ai-manager__label">Endpoint snapshot</label>
-                  <div className="ai-manager__input">
-                    {state.baseUrl}
-                  </div>
-                </div>
-              </div>
-
-              {showSystemPrompt && (
-                <div className="ai-manager__field">
-                  <label className="ai-manager__label">System prompt</label>
-                  <textarea
-                    className="ai-manager__textarea"
-                    rows={4}
-                    placeholder="Optional system behavior for this chat."
-                    value={activeChat.systemPrompt}
-                    onChange={e => patchChat(activeChat.id, chat => ({
-                      ...chat,
-                      systemPrompt: e.target.value,
-                      updatedAt: nowIso(),
-                    }))}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="ai-manager__messages">
-              {activeChat.messages.length === 0 ? (
-                <div className="ai-manager__empty">
-                  <div className="ai-manager__empty-card">
-                    <div className="ai-manager__empty-title">Start a local conversation</div>
-                    <div className="ai-manager__empty-text">
-                      This tab talks directly to Ollama on your machine. Pick a model, write a prompt, and the conversation stays in CMD IDE between sessions.
-                    </div>
-                    <ul className="ai-manager__empty-list">
-                      <li>Discovered models appear from `GET /api/tags`.</li>
-                      <li>Completions are sent to `POST /api/chat` with `stream: false`.</li>
-                      <li>Each chat can keep its own model and system prompt.</li>
-                    </ul>
-                  </div>
-
-                  {models.length > 0 && (
-                    <div className="ai-manager__empty-card">
-                      <div className="ai-manager__chat-list-title" style={{ marginBottom: 12 }}>Available models</div>
-                      <div className="ai-manager__chips">
-                        {models.map(model => (
-                          <span key={model.name} className="ai-manager__chip">
-                            {model.name}
-                            {model.details?.parameter_size ? ` • ${model.details.parameter_size}` : ''}
-                            {model.details?.quantization_level ? ` • ${model.details.quantization_level}` : ''}
-                            {model.size ? ` • ${formatBytes(model.size)}` : ''}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {connectionState === 'offline' && context.executeCommand && (
-                    <div className="ai-manager__empty-card">
-                      <div className="ai-manager__chat-list-title" style={{ marginBottom: 12 }}>Need a quick fix?</div>
-                      <div className="ai-manager__button-row">
-                        <button className="ai-manager__button" onClick={() => context.executeCommand?.('ollama serve')}>
-                          Run `ollama serve`
-                        </button>
-                        <button className="ai-manager__button" onClick={() => context.executeCommand?.('ollama pull llama3.2')}>
-                          Run `ollama pull llama3.2`
-                        </button>
-                      </div>
-                    </div>
+                  {context.executeCommand && (
+                    <button className="ai-manager__button ai-manager__button--ghost" onClick={() => context.executeCommand?.('ollama list')}>
+                      Run `ollama list`
+                    </button>
                   )}
                 </div>
+
+                {modelsError && <div className="ai-manager__error">{modelsError}</div>}
+              </div>
+            </div>
+
+            <div className="ai-manager__models">
+              <div className="ai-manager__chat-list-header">
+                <div className="ai-manager__chat-list-title">Running models</div>
+              </div>
+              <div className="ai-manager__chips">
+                {runningModels.length > 0 ? runningModels.map(name => (
+                  <span key={name} className="ai-manager__chip ai-manager__chip--active">{name}</span>
+                )) : (
+                  <span className="ai-manager__chip">No active models</span>
+                )}
+              </div>
+            </div>
+
+            <div className="ai-manager__chat-list">
+              <div className="ai-manager__chat-list-header">
+                <div className="ai-manager__chat-list-title">Chats</div>
+                <span className="ai-manager__hint">{data.chats.length} saved</span>
+              </div>
+
+              {sortedChats.length === 0 ? (
+                <div className="ai-manager__chat-list-empty">Create your first chat to start talking to a local Ollama model.</div>
               ) : (
-                <div className="ai-manager__stream">
-                  {activeChat.messages.map(message => (
-                    <div
-                      key={message.id}
-                      className={`ai-manager__message ai-manager__message--${message.role}${message.error ? ' ai-manager__message--error' : ''}`}
+                sortedChats.map(chat => (
+                  <button
+                    key={chat.id}
+                    className={`ai-manager__chat-item${chat.id === activeChat?.id ? ' ai-manager__chat-item--active' : ''}`}
+                    onClick={() => this.selectChat(chat.id)}
+                  >
+                    <div className="ai-manager__chat-item-main">
+                      <div className="ai-manager__chat-item-title">{chat.title}</div>
+                      <div className="ai-manager__chat-item-meta">
+                        <span>{chat.model || 'No model'}</span>
+                        <span>{chat.messages.length} msgs</span>
+                        <span>{formatRelative(chat.updatedAt)}</span>
+                      </div>
+                      <div className="ai-manager__chat-item-preview">{getChatPreview(chat)}</div>
+                    </div>
+                    <span
+                      className="ai-manager__button ai-manager__button--ghost ai-manager__chat-item-delete"
+                      onClick={event => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        this.deleteChat(chat.id)
+                      }}
                     >
-                      <div className="ai-manager__avatar">{message.role === 'assistant' ? 'AI' : 'YOU'}</div>
-                      <div className="ai-manager__bubble">
-                        <div className="ai-manager__bubble-meta">
-                          <span>{message.role === 'assistant' ? 'Assistant' : 'User'}</span>
-                          <span>{formatRelative(message.createdAt)}</span>
+                      Delete
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </aside>
+
+          <section className="ai-manager__main">
+            {activeChat ? (
+              <>
+                <div className="ai-manager__main-header">
+                  <div className="ai-manager__main-row">
+                    <div className="ai-manager__main-title-wrap">
+                      <input
+                        className="ai-manager__input ai-manager__main-title"
+                        value={activeChat.title}
+                        onChange={event => this.updateChat(activeChat.id, chat => ({
+                          ...chat,
+                          title: event.target.value || DEFAULT_TITLE,
+                          updatedAt: nowIso(),
+                        }))}
+                      />
+                      <div className="ai-manager__main-meta">
+                        <span className="ai-manager__pill"><strong>{activeChat.messages.length}</strong> messages</span>
+                        <span className="ai-manager__pill"><strong>{activeChat.model || 'unassigned'}</strong> model</span>
+                        {context.cwd && <span className="ai-manager__pill">cwd: <strong>{context.cwd}</strong></span>}
+                        <span className="ai-manager__pill">updated <strong>{formatRelative(activeChat.updatedAt)}</strong></span>
+                      </div>
+                    </div>
+
+                    <div className="ai-manager__main-actions">
+                      <button className="ai-manager__button" onClick={() => this.setState({ showSystemPrompt: !showSystemPrompt })}>
+                        {showSystemPrompt ? 'Hide system prompt' : 'Show system prompt'}
+                      </button>
+                      <button
+                        className="ai-manager__button ai-manager__button--danger"
+                        onClick={() => this.updateChat(activeChat.id, chat => ({
+                          ...chat,
+                          messages: [],
+                          updatedAt: nowIso(),
+                        }))}
+                        disabled={activeChat.messages.length === 0}
+                      >
+                        Clear chat
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="ai-manager__settings-grid">
+                    <div className="ai-manager__field">
+                      <label className="ai-manager__label">Model</label>
+                      <input
+                        className="ai-manager__input"
+                        list="ai-manager-models"
+                        value={activeChat.model}
+                        placeholder={data.defaultModel || models[0]?.name || 'llama3.2'}
+                        onChange={event => this.updateChat(activeChat.id, chat => ({
+                          ...chat,
+                          model: event.target.value,
+                          updatedAt: nowIso(),
+                        }))}
+                        onBlur={event => this.updateData(current => ({
+                          ...current,
+                          defaultModel: event.target.value.trim() || current.defaultModel,
+                        }))}
+                      />
+                      <datalist id="ai-manager-models">
+                        {models.map(model => (
+                          <option key={model.name} value={model.name}>
+                            {[model.details?.parameter_size, model.details?.quantization_level, formatBytes(model.size)].filter(Boolean).join(' • ')}
+                          </option>
+                        ))}
+                      </datalist>
+                    </div>
+
+                    <div className="ai-manager__field">
+                      <label className="ai-manager__label">Endpoint snapshot</label>
+                      <div className="ai-manager__readout">{data.baseUrl}</div>
+                    </div>
+                  </div>
+
+                  {showSystemPrompt && (
+                    <div className="ai-manager__field">
+                      <label className="ai-manager__label">System prompt</label>
+                      <textarea
+                        className="ai-manager__textarea"
+                        rows={4}
+                        placeholder="Optional system behavior for this chat."
+                        value={activeChat.systemPrompt}
+                        onChange={event => this.updateChat(activeChat.id, chat => ({
+                          ...chat,
+                          systemPrompt: event.target.value,
+                          updatedAt: nowIso(),
+                        }))}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="ai-manager__messages">
+                  {activeChat.messages.length === 0 ? (
+                    <div className="ai-manager__empty">
+                      <div className="ai-manager__empty-card">
+                        <div className="ai-manager__empty-title">Start a local conversation</div>
+                        <div className="ai-manager__empty-text">
+                          This tab talks directly to Ollama on your machine. Pick a model, write a prompt, and the conversation stays in CMD IDE between sessions.
                         </div>
-                        <div className="ai-manager__bubble-content">
-                          {message.role === 'assistant'
-                            ? renderMessageContent(message.content, context.executeCommand ? handleRun : undefined)
-                            : message.content}
-                        </div>
-                        {message.thinking && (
-                          <div className="ai-manager__thinking">
-                            <div className="ai-manager__thinking-title">Thinking</div>
-                            <div className="ai-manager__thinking-body">{message.thinking}</div>
+                        <ul className="ai-manager__empty-list">
+                          <li>Discovered models appear from `GET /api/tags`.</li>
+                          <li>Completions are sent to `POST /api/chat` with `stream: false`.</li>
+                          <li>Each chat can keep its own model and system prompt.</li>
+                        </ul>
+                      </div>
+
+                      {models.length > 0 && (
+                        <div className="ai-manager__empty-card">
+                          <div className="ai-manager__chat-list-title" style={{ marginBottom: 12 }}>Available models</div>
+                          <div className="ai-manager__chips">
+                            {models.map(model => (
+                              <span key={model.name} className="ai-manager__chip">
+                                {model.name}
+                                {model.details?.parameter_size ? ` • ${model.details.parameter_size}` : ''}
+                                {model.details?.quantization_level ? ` • ${model.details.quantization_level}` : ''}
+                                {model.size ? ` • ${formatBytes(model.size)}` : ''}
+                              </span>
+                            ))}
                           </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="ai-manager__stream">
+                      {activeChat.messages.map(message => (
+                        <div
+                          key={message.id}
+                          className={`ai-manager__message ai-manager__message--${message.role}${message.error ? ' ai-manager__message--error' : ''}`}
+                        >
+                          <div className="ai-manager__avatar">{message.role === 'assistant' ? 'AI' : 'YOU'}</div>
+                          <div className="ai-manager__bubble">
+                            <div className="ai-manager__bubble-meta">
+                              <span>{message.role === 'assistant' ? 'Assistant' : 'User'}</span>
+                              <span>{formatRelative(message.createdAt)}</span>
+                            </div>
+                            <div className="ai-manager__bubble-content">
+                              {message.role === 'assistant'
+                                ? renderMessageContent(message.content, context.executeCommand ? code => context.executeCommand?.(code) : undefined)
+                                : message.content}
+                            </div>
+                            {message.thinking && (
+                              <div className="ai-manager__thinking">
+                                <div className="ai-manager__thinking-title">Thinking</div>
+                                <div className="ai-manager__thinking-body">{message.thinking}</div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+
+                      {sendingChatId === activeChat.id && (
+                        <div className="ai-manager__message ai-manager__message--assistant">
+                          <div className="ai-manager__avatar">AI</div>
+                          <div className="ai-manager__bubble">
+                            <div className="ai-manager__spinner">Waiting for Ollama...</div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div ref={this.bottomRef} />
+                    </div>
+                  )}
+                </div>
+
+                <div className="ai-manager__composer">
+                  <div className="ai-manager__composer-box">
+                    <div className="ai-manager__composer-row">
+                      <textarea
+                        className="ai-manager__composer-input"
+                        placeholder="Message your local model..."
+                        value={activeChat.draft}
+                        onChange={event => this.updateChat(activeChat.id, chat => ({
+                          ...chat,
+                          draft: event.target.value,
+                        }))}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault()
+                            this.sendMessage().catch(() => {})
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="ai-manager__composer-actions">
+                      <div className="ai-manager__composer-meta">
+                        <span className="ai-manager__kbd">Enter</span>
+                        <span>send</span>
+                        <span className="ai-manager__kbd">Shift + Enter</span>
+                        <span>newline</span>
+                      </div>
+
+                      <div className="ai-manager__button-row">
+                        {sendingChatId === activeChat.id ? (
+                          <button
+                            className="ai-manager__button ai-manager__button--danger ai-manager__send"
+                            onClick={() => this.abortController?.abort()}
+                          >
+                            Stop request
+                          </button>
+                        ) : (
+                          <button
+                            className="ai-manager__button ai-manager__button--primary ai-manager__send"
+                            onClick={() => this.sendMessage().catch(() => {})}
+                            disabled={!activeChat.draft.trim() || !(activeChat.model.trim() || data.defaultModel || models[0]?.name)}
+                          >
+                            Send to Ollama
+                          </button>
                         )}
                       </div>
                     </div>
-                  ))}
-
-                  {sendingChatId === activeChat.id && (
-                    <div className="ai-manager__message ai-manager__message--assistant">
-                      <div className="ai-manager__avatar">AI</div>
-                      <div className="ai-manager__bubble">
-                        <div className="ai-manager__spinner">Waiting for Ollama...</div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div ref={bottomRef} />
-                </div>
-              )}
-            </div>
-
-            <div className="ai-manager__composer">
-              <div className="ai-manager__composer-box">
-                <div className="ai-manager__composer-row">
-                  <textarea
-                    className="ai-manager__composer-input"
-                    placeholder="Message your local model..."
-                    value={activeChat.draft}
-                    onChange={e => patchChat(activeChat.id, chat => ({
-                      ...chat,
-                      draft: e.target.value,
-                    }))}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault()
-                        sendMessage().catch(() => {})
-                      }
-                    }}
-                  />
-                </div>
-                <div className="ai-manager__composer-actions">
-                  <div className="ai-manager__composer-meta">
-                    <span className="ai-manager__kbd">Enter</span>
-                    <span>send</span>
-                    <span className="ai-manager__kbd">Shift + Enter</span>
-                    <span>newline</span>
                   </div>
-
-                  <div className="ai-manager__button-row">
-                    {sendingChatId === activeChat.id ? (
-                      <button
-                        className="ai-manager__button ai-manager__button--danger ai-manager__send"
-                        onClick={() => abortRef.current?.abort()}
-                      >
-                        Stop request
-                      </button>
-                    ) : (
-                      <button
-                        className="ai-manager__button ai-manager__button--primary ai-manager__send"
-                        onClick={() => sendMessage().catch(() => {})}
-                        disabled={!activeChat.draft.trim() || !(activeChat.model.trim() || state.defaultModel || models[0]?.name)}
-                      >
-                        Send to Ollama
-                      </button>
-                    )}
+                  <div className="ai-manager__footer-note">
+                    Local chats are stored in browser storage under `{STORAGE_KEY}`.
                   </div>
                 </div>
-              </div>
-              <div className="ai-manager__footer-note">
-                Local chats are stored in browser storage under `{STORAGE_KEY}`.
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
-  )
+              </>
+            ) : null}
+          </section>
+        </div>
+      </div>
+    )
+  }
 }
 
 const plugin: Plugin = {
-  id: 'claude',
+  id: 'ai',
   name: 'AI Chat Manager',
   description: 'Local Ollama chat manager with a two-panel workspace and persistent multi-chat sessions.',
   author: 'Command-IDE',
   version: '1.0.0',
-  tabType: 'claude',
+  tabType: 'ai',
   tabTitle: 'AI Chat Manager',
   TabComponent: AiChatManagerTab,
   commands: [
-    {
-      name: 'claude',
-      description: 'Open AI Chat Manager',
-    },
     {
       name: 'ai',
       description: 'Open AI Chat Manager',

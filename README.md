@@ -5,14 +5,14 @@
 - Left panel: chat list, Ollama connection, endpoint, and model discovery
 - Right panel: the active conversation, per-chat model, system prompt, and composer
 
-## Why the plugin ID is `claude`
+## Plugin identity
 
-The current host app hardcodes `/ai` to the existing `claude` plugin slot. Because this package must be implemented without changing any files outside `packages/ai-plugin`, the plugin intentionally publishes itself with:
+The plugin now publishes itself directly as:
 
-- `pluginId: "claude"`
-- `tabType: "claude"`
+- `pluginId: "ai"`
+- `tabType: "ai"`
 
-That lets the existing `/ai` alias open this plugin today without host-side edits.
+The host app resolves `/ai` from plugin metadata instead of a hardcoded Claude alias.
 
 ## Features
 

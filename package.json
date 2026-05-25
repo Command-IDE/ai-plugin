@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "AI Chat Manager for CMD IDE with locally hosted Ollama models, multi-chat persistence, and a two-panel workspace.",
   "author": "Command-IDE",
-  "pluginId": "claude",
+  "pluginId": "ai",
   "type": "module",
   "scripts": {
     "build": "vite build",
