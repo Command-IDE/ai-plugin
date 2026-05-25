@@ -1,0 +1,21 @@
+{
+  "name": "@cmdide/plugin-ai-chat-manager",
+  "version": "1.0.0",
+  "description": "AI Chat Manager for CMD IDE with locally hosted Ollama models, multi-chat persistence, and a two-panel workspace.",
+  "author": "Command-IDE",
+  "pluginId": "claude",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.3.3",
+    "vite": "^5.1.0"
+  }
+}
