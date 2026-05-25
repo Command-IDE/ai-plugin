@@ -6,112 +6,140 @@ const DEFAULT_BASE_URL = 'http://localhost:11434'
 const DEFAULT_TITLE = 'New chat'
 
 const CSS = `
-.ai-manager{height:100%;padding:16px;background:
-  radial-gradient(circle at top left, rgba(255,191,105,.08), transparent 26%),
-  radial-gradient(circle at top right, rgba(109,211,182,.10), transparent 30%),
-  linear-gradient(180deg, rgba(13,18,26,.98), rgba(16,21,29,.98));
-  color:#e8eef6;font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace}
-.ai-manager *{box-sizing:border-box}
-.ai-manager__shell{display:flex;height:100%;min-height:0;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:
-  linear-gradient(180deg, rgba(20,27,37,.96), rgba(11,17,24,.98));
-  box-shadow:0 24px 70px rgba(0,0,0,.28)}
-.ai-manager__sidebar{width:310px;min-width:310px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(20,29,40,.97), rgba(10,16,23,.98))}
-.ai-manager__main{flex:1;min-width:0;display:flex;flex-direction:column}
-.ai-manager__topbar{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
-.ai-manager__eyebrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
-.ai-manager__title-wrap{display:flex;flex-direction:column;gap:4px}
-.ai-manager__eyebrow-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,238,246,.54)}
-.ai-manager__title{font-size:18px;font-weight:700;line-height:1.1}
-.ai-manager__subtitle{font-size:11px;line-height:1.5;color:rgba(232,238,246,.66);max-width:220px}
-.ai-manager__status{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 11px;font-size:11px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)}
-.ai-manager__status-dot{width:8px;height:8px;border-radius:999px;background:#8a95a5;box-shadow:0 0 0 4px rgba(138,149,165,.12)}
-.ai-manager__status--online .ai-manager__status-dot{background:#6dd3b6;box-shadow:0 0 0 4px rgba(109,211,182,.15)}
-.ai-manager__status--offline .ai-manager__status-dot{background:#ff8e6e;box-shadow:0 0 0 4px rgba(255,142,110,.14)}
-.ai-manager__controls{display:grid;gap:12px}
-.ai-manager__field{display:flex;flex-direction:column;gap:7px}
-.ai-manager__field-row{display:flex;gap:10px;align-items:center}
-.ai-manager__label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,238,246,.56)}
-.ai-manager__input,.ai-manager__textarea,.ai-manager__button{font:inherit}
-.ai-manager__input,.ai-manager__textarea,.ai-manager__readout{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(7,13,20,.72);color:#ecf3fb;padding:11px 12px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
-.ai-manager__readout{min-height:44px;display:flex;align-items:center}
-.ai-manager__input:focus,.ai-manager__textarea:focus{border-color:rgba(109,211,182,.7);box-shadow:0 0 0 3px rgba(109,211,182,.12);background:rgba(9,16,23,.92)}
-.ai-manager__textarea{resize:none;line-height:1.55}
-.ai-manager__button{border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.05);color:#eff5fd;padding:10px 12px;border-radius:12px;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease,color .16s ease}
-.ai-manager__button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
-.ai-manager__button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.ai-manager__button--primary{background:linear-gradient(135deg, rgba(109,211,182,.22), rgba(255,191,105,.18));border-color:rgba(109,211,182,.38)}
-.ai-manager__button--ghost{background:transparent}
-.ai-manager__button--danger:hover{border-color:rgba(255,142,110,.35);color:#ffb8a6;background:rgba(255,142,110,.10)}
-.ai-manager__button-row{display:flex;gap:10px;flex-wrap:wrap}
-.ai-manager__hint{font-size:11px;line-height:1.5;color:rgba(232,238,246,.58)}
-.ai-manager__error{font-size:11px;line-height:1.5;color:#ffb8a6;background:rgba(255,142,110,.11);border:1px solid rgba(255,142,110,.2);padding:10px 11px;border-radius:12px}
-.ai-manager__models{padding:0 18px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
-.ai-manager__chips{display:flex;gap:8px;flex-wrap:wrap}
-.ai-manager__chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-size:11px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:rgba(236,243,251,.88)}
-.ai-manager__chip--active{border-color:rgba(109,211,182,.34);background:rgba(109,211,182,.12)}
-.ai-manager__chat-list{flex:1;overflow:auto;padding:14px 14px 18px}
-.ai-manager__chat-list-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.ai-manager__chat-list-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,238,246,.54)}
-.ai-manager__chat-list-empty{padding:18px 14px;border-radius:16px;border:1px dashed rgba(255,255,255,.12);background:rgba(255,255,255,.03);font-size:12px;line-height:1.6;color:rgba(232,238,246,.62)}
-.ai-manager__chat-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:none;padding:14px;border-radius:16px;background:rgba(255,255,255,.03);color:inherit;margin-bottom:10px;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease;position:relative;border:1px solid transparent}
-.ai-manager__chat-item:hover{background:rgba(255,255,255,.06);transform:translateY(-1px)}
-.ai-manager__chat-item--active{background:linear-gradient(135deg, rgba(109,211,182,.14), rgba(255,191,105,.08));border-color:rgba(109,211,182,.25)}
-.ai-manager__chat-item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.ai-manager__chat-item-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ai-manager__chat-item-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:rgba(232,238,246,.48)}
-.ai-manager__chat-item-preview{font-size:11px;line-height:1.5;color:rgba(232,238,246,.62);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ai-manager__chat-item-delete{padding:8px 9px;min-width:auto}
-.ai-manager__main-header{padding:20px 22px 16px;border-bottom:1px solid rgba(255,255,255,.08);display:grid;gap:16px;background:linear-gradient(180deg, rgba(20,29,40,.55), rgba(20,29,40,0))}
-.ai-manager__main-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.ai-manager__main-title-wrap{display:flex;flex-direction:column;gap:7px;min-width:280px;flex:1}
-.ai-manager__main-title{font-size:22px;font-weight:700;line-height:1.2;padding:12px 14px;background:rgba(255,255,255,.03);border-radius:14px;border:1px solid rgba(255,255,255,.08)}
-.ai-manager__main-meta{display:flex;gap:8px;flex-wrap:wrap}
-.ai-manager__pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;font-size:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(236,243,251,.84)}
-.ai-manager__pill strong{font-weight:700;color:#fff}
-.ai-manager__main-actions{display:flex;gap:10px;flex-wrap:wrap}
-.ai-manager__settings-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.ai-manager__messages{flex:1;min-height:0;overflow:auto;padding:20px 22px 18px}
-.ai-manager__empty{max-width:860px;margin:0 auto;padding:22px 8px;display:grid;gap:18px}
-.ai-manager__empty-card{padding:22px;border-radius:22px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02))}
-.ai-manager__empty-title{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:10px}
-.ai-manager__empty-text{font-size:13px;line-height:1.7;color:rgba(232,238,246,.68)}
-.ai-manager__empty-list{margin:14px 0 0;padding-left:18px;color:rgba(232,238,246,.7);font-size:13px;line-height:1.7}
-.ai-manager__stream{display:grid;gap:16px;max-width:980px;margin:0 auto}
-.ai-manager__message{display:flex;gap:14px;align-items:flex-start}
-.ai-manager__message--user{justify-content:flex-end}
-.ai-manager__avatar{width:34px;height:34px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.08em;flex:0 0 auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
-.ai-manager__message--assistant .ai-manager__avatar{background:rgba(109,211,182,.14);border-color:rgba(109,211,182,.18);color:#b9f5e1}
-.ai-manager__message--user .ai-manager__avatar{background:rgba(255,191,105,.16);border-color:rgba(255,191,105,.18);color:#ffe0b3;order:2}
-.ai-manager__bubble{max-width:min(82ch,100%);padding:15px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);box-shadow:0 14px 28px rgba(0,0,0,.18)}
-.ai-manager__message--user .ai-manager__bubble{background:linear-gradient(135deg, rgba(255,191,105,.16), rgba(255,191,105,.08));border-color:rgba(255,191,105,.18)}
-.ai-manager__message--error .ai-manager__bubble{border-color:rgba(255,142,110,.22);background:rgba(255,142,110,.08)}
-.ai-manager__bubble-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,238,246,.48)}
-.ai-manager__bubble-content{font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
-.ai-manager__thinking{margin-top:12px;padding:12px 13px;border-radius:14px;border:1px solid rgba(109,211,182,.18);background:rgba(109,211,182,.08)}
-.ai-manager__thinking-title{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#b9f5e1;margin-bottom:6px}
-.ai-manager__thinking-body{font-size:12px;line-height:1.6;color:rgba(232,238,246,.75);white-space:pre-wrap}
-.ai-manager__code{margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.10);background:rgba(7,12,18,.9)}
-.ai-manager__code-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
-.ai-manager__code-lang{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,238,246,.56)}
-.ai-manager__code-pre{margin:0;padding:14px 16px;overflow:auto;font-size:12px;line-height:1.6;color:#dce7f7}
-.ai-manager__composer{padding:16px 22px 22px;border-top:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(11,18,27,.4), rgba(11,18,27,.92))}
-.ai-manager__composer-box{max-width:980px;margin:0 auto;padding:14px;border-radius:24px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);box-shadow:0 18px 40px rgba(0,0,0,.18)}
-.ai-manager__composer-row{display:flex;align-items:flex-end;gap:12px}
-.ai-manager__composer-input{min-height:92px;border:none;background:transparent;padding:6px 8px;color:#eef5fd;outline:none;resize:none;line-height:1.65;width:100%}
-.ai-manager__composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
-.ai-manager__composer-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:rgba(232,238,246,.58)}
-.ai-manager__kbd{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
-.ai-manager__send{min-width:120px}
-.ai-manager__spinner{display:inline-flex;align-items:center;gap:8px}
-.ai-manager__spinner::before{content:'';width:11px;height:11px;border-radius:999px;border:2px solid rgba(255,255,255,.18);border-top-color:#6dd3b6;animation:ai-manager-spin .8s linear infinite}
-.ai-manager__footer-note{font-size:11px;color:rgba(232,238,246,.52)}
-@keyframes ai-manager-spin{to{transform:rotate(360deg)}}
-@media (max-width:1080px){
-  .ai-manager{padding:10px}
-  .ai-manager__shell{flex-direction:column}
-  .ai-manager__sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid rgba(255,255,255,.08);max-height:52%}
-  .ai-manager__chat-list{max-height:260px}
-  .ai-manager__main-title-wrap{min-width:0}
+.aim{height:100%;background:#1c1c1e;color:#aeaeb2;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;font-size:12px;display:flex;flex-direction:column;overflow:hidden}
+.aim *{box-sizing:border-box}
+.aim__layout{display:flex;flex:1;min-height:0;overflow:hidden}
+
+/* ── Sidebar ── */
+.aim__sidebar{width:260px;min-width:260px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:#252527;overflow:hidden}
+.aim__sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);min-height:42px;flex-shrink:0;gap:8px}
+.aim__brand{font-size:12px;font-weight:600;color:#c7c7cc;letter-spacing:.01em;white-space:nowrap}
+.aim__status{display:flex;align-items:center;gap:5px;font-size:11px;color:#636366;flex-shrink:0;white-space:nowrap}
+.aim__status-dot{width:6px;height:6px;border-radius:50%;background:#636366;flex-shrink:0;transition:background 180ms ease}
+.aim__status--online .aim__status-dot{background:#30D158}
+.aim__status--offline .aim__status-dot{background:#FF453A}
+.aim__status--loading .aim__status-dot{background:#FF9F0A}
+
+.aim__sidebar-controls{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.aim__label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#636366;margin-bottom:3px;display:block}
+
+.aim__input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:#aeaeb2;padding:5px 10px;font-size:12px;font-family:inherit;outline:none;transition:border-color 100ms ease}
+.aim__input:focus{border-color:rgba(10,132,255,.5)}
+.aim__input::placeholder{color:#636366}
+
+.aim__running{display:flex;flex-wrap:wrap;gap:4px;min-height:20px;align-items:center}
+.aim__chip{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:10.5px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#aeaeb2;line-height:1.4}
+.aim__chip--active{background:rgba(48,209,88,.1);border-color:rgba(48,209,88,.25);color:#30D158}
+
+.aim__sidebar-actions{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0;flex-wrap:wrap}
+
+.aim__chat-list{flex:1;overflow-y:auto;padding:6px 8px 12px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.13) transparent}
+.aim__chat-list-head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 7px}
+.aim__section-title{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#636366;font-weight:600}
+
+.aim__chat-item{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;border:1px solid transparent;padding:8px 8px 8px 10px;border-radius:6px;background:none;color:inherit;margin-bottom:2px;cursor:pointer;transition:background 100ms ease,border-color 100ms ease;font-family:inherit;font-size:inherit}
+.aim__chat-item:hover{background:rgba(255,255,255,.07)}
+.aim__chat-item--active{background:rgba(10,132,255,.14);border-color:rgba(10,132,255,.35)}
+.aim__chat-item--active:hover{background:rgba(10,132,255,.18)}
+.aim__chat-item-body{flex:1;min-width:0}
+.aim__chat-item-title{font-size:12px;font-weight:500;color:#c7c7cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;line-height:1.3}
+.aim__chat-item--active .aim__chat-item-title{color:#fff}
+.aim__chat-item-meta{display:flex;align-items:center;gap:4px;font-size:10.5px;color:#636366;line-height:1.3}
+.aim__chat-item-dot{opacity:.4}
+.aim__chat-item-preview{font-size:11px;color:#636366;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.aim__chat-item-del{padding:2px 6px;border-radius:4px;border:none;background:none;color:#636366;cursor:pointer;font-size:12px;font-family:inherit;opacity:0;transition:opacity 100ms ease,color 100ms ease,background 100ms ease;flex-shrink:0;line-height:1;align-self:center}
+.aim__chat-item:hover .aim__chat-item-del{opacity:.6}
+.aim__chat-item-del:hover{opacity:1 !important;color:#FF453A;background:rgba(255,69,58,.12)}
+
+.aim__chat-list-empty{padding:14px 4px;font-size:11px;color:#636366;line-height:1.5}
+
+/* ── Buttons ── */
+.aim__btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#aeaeb2;font-size:11.5px;font-family:inherit;cursor:pointer;transition:background 100ms ease,border-color 100ms ease,color 100ms ease;white-space:nowrap;line-height:1}
+.aim__btn:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#c7c7cc}
+.aim__btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+.aim__btn--primary{background:rgba(10,132,255,.15);border-color:rgba(10,132,255,.35);color:#409CFF}
+.aim__btn--primary:hover{background:rgba(10,132,255,.25);border-color:rgba(10,132,255,.5);color:#fff}
+.aim__btn--danger:hover{background:rgba(255,69,58,.12);border-color:rgba(255,69,58,.3);color:#FF453A}
+.aim__btn--sm{padding:3px 9px;font-size:11px;border-radius:4px}
+.aim__btn--ghost{background:none;border-color:transparent;color:#636366}
+.aim__btn--ghost:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08);color:#aeaeb2}
+
+/* ── Main area ── */
+.aim__main{flex:1;min-width:0;display:flex;flex-direction:column;background:#1c1c1e}
+
+.aim__toolbar{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid rgba(255,255,255,.08);min-height:42px;flex-shrink:0;flex-wrap:wrap;background:#252527}
+.aim__toolbar-title{background:none;border:1px solid transparent;border-radius:4px;color:#c7c7cc;font-size:12.5px;font-weight:600;font-family:inherit;padding:3px 6px;outline:none;transition:border-color 100ms ease,background 100ms ease;flex:0 1 200px;min-width:80px}
+.aim__toolbar-title:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+.aim__toolbar-title:focus{border-color:rgba(10,132,255,.5);background:rgba(255,255,255,.04)}
+.aim__toolbar-sep{width:1px;height:14px;background:rgba(255,255,255,.08);flex-shrink:0}
+.aim__toolbar-right{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;flex-wrap:wrap}
+.aim__meta-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:10.5px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#636366;white-space:nowrap}
+
+.aim__model-input{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:#aeaeb2;padding:3px 8px;font-size:11.5px;font-family:inherit;outline:none;transition:border-color 100ms ease;width:160px}
+.aim__model-input:focus{border-color:rgba(10,132,255,.5)}
+.aim__model-input::placeholder{color:#636366}
+
+/* ── System prompt panel ── */
+.aim__system-prompt{padding:8px 14px 10px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.012);flex-shrink:0}
+.aim__textarea{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:#aeaeb2;padding:7px 10px;font-size:12px;font-family:inherit;outline:none;resize:vertical;line-height:1.5;transition:border-color 100ms ease}
+.aim__textarea:focus{border-color:rgba(10,132,255,.5)}
+.aim__textarea::placeholder{color:#636366}
+
+/* ── Messages ── */
+.aim__messages{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.13) transparent}
+
+.aim__empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+.aim__empty-icon{font-size:28px;opacity:.3;margin-bottom:4px}
+.aim__empty-title{font-size:13px;font-weight:600;color:#8e8e93;margin-bottom:4px}
+.aim__empty-text{font-size:11.5px;line-height:1.6;color:#636366;max-width:300px}
+.aim__empty-models{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:360px;margin-top:2px}
+
+.aim__msg{display:flex;gap:10px;align-items:flex-start}
+.aim__msg--user{flex-direction:row-reverse}
+.aim__msg-avatar{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;letter-spacing:.05em;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#8e8e93;margin-top:2px}
+.aim__msg--assistant .aim__msg-avatar{background:rgba(10,132,255,.14);border-color:rgba(10,132,255,.25);color:#409CFF}
+.aim__msg--user .aim__msg-avatar{background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.25);color:#FF9F0A}
+.aim__msg-body{flex:1;min-width:0;max-width:min(76ch,100%)}
+.aim__msg--user .aim__msg-body{display:flex;flex-direction:column;align-items:flex-end}
+.aim__msg-meta{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:10.5px;color:#636366}
+.aim__msg--user .aim__msg-meta{justify-content:flex-end}
+.aim__msg-bubble{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#c7c7cc;word-break:break-word;font-size:12.5px}
+.aim__msg--user .aim__msg-bubble{background:rgba(10,132,255,.14);border-color:rgba(10,132,255,.25);color:#ddeeff}
+.aim__msg--error .aim__msg-bubble{background:rgba(255,69,58,.08);border-color:rgba(255,69,58,.2);color:#ff8a80}
+.aim__msg-text{white-space:pre-wrap;line-height:1.65}
+
+.aim__thinking{margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+.aim__thinking-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#636366;margin-bottom:4px}
+.aim__thinking-body{font-size:11.5px;line-height:1.55;color:#636366;white-space:pre-wrap}
+
+.aim__code{margin-top:8px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#0d0d0f;font-family:'Cascadia Code','SF Mono','Fira Code','JetBrains Mono',Menlo,Monaco,monospace;white-space:normal}
+.aim__code-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+.aim__code-lang{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#636366}
+.aim__code-pre{margin:0;padding:10px 14px;overflow-x:auto;font-size:11.5px;line-height:1.6;color:#c7c7cc;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.13) transparent}
+
+.aim__spinner{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#636366;padding:2px 0;line-height:1.65}
+.aim__spinner::before{content:'';width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(255,255,255,.1);border-top-color:#0A84FF;animation:aim-spin .7s linear infinite;flex-shrink:0}
+@keyframes aim-spin{to{transform:rotate(360deg)}}
+
+.aim__error{font-size:11.5px;line-height:1.5;color:#FF453A;background:rgba(255,69,58,.08);border:1px solid rgba(255,69,58,.18);padding:7px 10px;border-radius:6px}
+.aim__hint{font-size:10.5px;color:#636366;line-height:1.5}
+
+/* ── Composer ── */
+.aim__composer{padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.aim__composer-box{border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.03);overflow:hidden;transition:border-color 100ms ease}
+.aim__composer-box:focus-within{border-color:rgba(10,132,255,.4)}
+.aim__composer-input{width:100%;min-height:70px;max-height:180px;background:none;border:none;color:#c7c7cc;padding:10px 12px;font-size:12.5px;font-family:inherit;outline:none;resize:none;line-height:1.55;display:block}
+.aim__composer-input::placeholder{color:#636366}
+.aim__composer-footer{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 5px 10px;border-top:1px solid rgba(255,255,255,.06)}
+.aim__kbd{display:inline-flex;align-items:center;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:10px;color:#636366}
+.aim__composer-hints{display:flex;align-items:center;gap:5px;font-size:10.5px;color:#636366}
+.aim__composer-actions{display:flex;align-items:center;gap:6px}
+
+/* ── Responsive ── */
+@media (max-width:860px){
+  .aim__layout{flex-direction:column}
+  .aim__sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid rgba(255,255,255,.08);max-height:44%;flex-shrink:0}
+  .aim__chat-list{max-height:140px}
 }
 `
 
@@ -328,16 +356,16 @@ function renderMessageContent(text: string, onRun?: (code: string) => void) {
     const language = match[1]?.trim() || 'code'
     const code = match[2]?.trim() ?? ''
     parts.push(
-      <div key={`code-${key++}`} className="ai-manager__code">
-        <div className="ai-manager__code-top">
-          <span className="ai-manager__code-lang">{language}</span>
+      <div key={`code-${key++}`} className="aim__code">
+        <div className="aim__code-header">
+          <span className="aim__code-lang">{language}</span>
           {onRun && code && (
-            <button className="ai-manager__button ai-manager__button--ghost" onClick={() => onRun(code)}>
+            <button className="aim__btn aim__btn--ghost aim__btn--sm" onClick={() => onRun(code)}>
               Run in terminal
             </button>
           )}
         </div>
-        <pre className="ai-manager__code-pre">{code}</pre>
+        <pre className="aim__code-pre">{code}</pre>
       </div>
     )
     cursor = index + match[0].length
@@ -504,10 +532,7 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
 
   private refreshModels = async (overrideBaseUrl?: string) => {
     const endpoint = normalizeBaseUrl(overrideBaseUrl ?? this.state.data.baseUrl)
-    this.setState({
-      connectionState: 'loading',
-      modelsError: '',
-    })
+    this.setState({ connectionState: 'loading', modelsError: '' })
 
     try {
       const [tagsData, psData] = await Promise.all([
@@ -523,7 +548,7 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
         : []
 
       this.setState(prev => {
-        const defaultModel = prev.data.defaultModel && models.some(model => model.name === prev.data.defaultModel)
+        const defaultModel = prev.data.defaultModel && models.some(m => m.name === prev.data.defaultModel)
           ? prev.data.defaultModel
           : models[0]?.name ?? prev.data.defaultModel
 
@@ -599,14 +624,8 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
 
       const data = await readJson(`${normalizeBaseUrl(this.state.data.baseUrl)}/api/chat`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          messages: payloadMessages,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, stream: false, messages: payloadMessages }),
         signal: this.abortController.signal,
       })
 
@@ -625,9 +644,7 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
         ...chat,
         updatedAt: nowIso(),
         messages: [...chat.messages, assistantMessage],
-      }), {
-        sendingChatId: null,
-      })
+      }), { sendingChatId: null })
       this.abortController = null
       this.refreshModels().catch(() => {})
     } catch (error: any) {
@@ -645,9 +662,7 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
         ...chat,
         updatedAt: nowIso(),
         messages: [...chat.messages, assistantMessage],
-      }), {
-        sendingChatId: null,
-      })
+      }), { sendingChatId: null })
       this.abortController = null
     }
   }
@@ -656,126 +671,135 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
     const { context } = this.props
     const { data, baseUrlDraft, models, runningModels, connectionState, modelsError, sendingChatId, showSystemPrompt } = this.state
     const activeChat = this.getActiveChat()
-    const sortedChats = [...data.chats].sort((a, b) => {
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    })
+    const sortedChats = [...data.chats].sort((a, b) =>
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    )
 
-    const statusClass = connectionState === 'online'
-      ? 'ai-manager__status ai-manager__status--online'
-      : connectionState === 'offline'
-        ? 'ai-manager__status ai-manager__status--offline'
-        : 'ai-manager__status'
+    const statusLabel =
+      connectionState === 'online' ? 'Ollama online' :
+      connectionState === 'offline' ? 'Offline' :
+      connectionState === 'loading' ? 'Connecting…' : 'Not connected'
+
+    const canSend = Boolean(
+      activeChat?.draft.trim() &&
+      (activeChat?.model.trim() || data.defaultModel || models[0]?.name)
+    )
 
     return (
-      <div className="ai-manager">
-        <div className="ai-manager__shell">
-          <aside className="ai-manager__sidebar">
-            <div className="ai-manager__topbar">
-              <div className="ai-manager__eyebrow">
-                <div className="ai-manager__title-wrap">
-                  <div className="ai-manager__eyebrow-label">Local AI Workspace</div>
-                  <div className="ai-manager__title">AI Chat Manager</div>
-                  <div className="ai-manager__subtitle">Ollama-backed chats with a two-panel manager instead of a full-screen takeover.</div>
-                </div>
-                <div className={statusClass}>
-                  <span className="ai-manager__status-dot" />
-                  <span>
-                    {connectionState === 'online' && 'Ollama online'}
-                    {connectionState === 'offline' && 'Ollama offline'}
-                    {connectionState === 'loading' && 'Checking'}
-                    {connectionState === 'idle' && 'Not checked'}
-                  </span>
-                </div>
-              </div>
+      <div className="aim">
+        <div className="aim__layout">
 
-              <div className="ai-manager__controls">
-                <div className="ai-manager__field">
-                  <label className="ai-manager__label">Ollama endpoint</label>
-                  <div className="ai-manager__field-row">
-                    <input
-                      className="ai-manager__input"
-                      value={baseUrlDraft}
-                      placeholder={DEFAULT_BASE_URL}
-                      onChange={event => this.setState({ baseUrlDraft: event.target.value })}
-                      onBlur={() => {
-                        const next = this.commitBaseUrl()
-                        this.refreshModels(next).catch(() => {})
-                      }}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') {
-                          const next = this.commitBaseUrl()
-                          this.refreshModels(next).catch(() => {})
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="ai-manager__hint">Default local API endpoint from Ollama is `http://localhost:11434`.</div>
-                </div>
+          {/* ── Sidebar ── */}
+          <aside className="aim__sidebar">
 
-                <div className="ai-manager__button-row">
-                  <button className="ai-manager__button ai-manager__button--primary" onClick={this.createNewChat}>
-                    New chat
-                  </button>
-                  <button className="ai-manager__button" onClick={() => this.refreshModels().catch(() => {})}>
-                    Refresh models
-                  </button>
-                  {context.executeCommand && (
-                    <button className="ai-manager__button ai-manager__button--ghost" onClick={() => context.executeCommand?.('ollama list')}>
-                      Run `ollama list`
-                    </button>
-                  )}
-                </div>
-
-                {modelsError && <div className="ai-manager__error">{modelsError}</div>}
+            {/* Header */}
+            <div className="aim__sidebar-head">
+              <span className="aim__brand">AI Chat</span>
+              <div className={`aim__status aim__status--${connectionState}`}>
+                <span className="aim__status-dot" />
+                <span>{statusLabel}</span>
               </div>
             </div>
 
-            <div className="ai-manager__models">
-              <div className="ai-manager__chat-list-header">
-                <div className="ai-manager__chat-list-title">Running models</div>
+            {/* Endpoint + Running models */}
+            <div className="aim__sidebar-controls">
+              <div>
+                <label className="aim__label">Ollama endpoint</label>
+                <input
+                  className="aim__input"
+                  value={baseUrlDraft}
+                  placeholder={DEFAULT_BASE_URL}
+                  onChange={e => this.setState({ baseUrlDraft: e.target.value })}
+                  onBlur={() => {
+                    const next = this.commitBaseUrl()
+                    this.refreshModels(next).catch(() => {})
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      const next = this.commitBaseUrl()
+                      this.refreshModels(next).catch(() => {})
+                    }
+                  }}
+                />
               </div>
-              <div className="ai-manager__chips">
-                {runningModels.length > 0 ? runningModels.map(name => (
-                  <span key={name} className="ai-manager__chip ai-manager__chip--active">{name}</span>
-                )) : (
-                  <span className="ai-manager__chip">No active models</span>
-                )}
+
+              <div>
+                <label className="aim__label">Running</label>
+                <div className="aim__running">
+                  {runningModels.length > 0
+                    ? runningModels.map(name => (
+                        <span key={name} className="aim__chip aim__chip--active">{name}</span>
+                      ))
+                    : <span className="aim__hint">None active</span>
+                  }
+                </div>
               </div>
+
+              {modelsError && <div className="aim__error">{modelsError}</div>}
             </div>
 
-            <div className="ai-manager__chat-list">
-              <div className="ai-manager__chat-list-header">
-                <div className="ai-manager__chat-list-title">Chats</div>
-                <span className="ai-manager__hint">{data.chats.length} saved</span>
+            {/* Action row */}
+            <div className="aim__sidebar-actions">
+              <button className="aim__btn aim__btn--primary aim__btn--sm" onClick={this.createNewChat}>
+                + New chat
+              </button>
+              <button
+                className="aim__btn aim__btn--sm"
+                onClick={() => this.refreshModels().catch(() => {})}
+                disabled={connectionState === 'loading'}
+              >
+                Refresh
+              </button>
+              {context.executeCommand && (
+                <button
+                  className="aim__btn aim__btn--ghost aim__btn--sm"
+                  onClick={() => context.executeCommand?.('ollama list')}
+                >
+                  ollama list
+                </button>
+              )}
+            </div>
+
+            {/* Chat list */}
+            <div className="aim__chat-list">
+              <div className="aim__chat-list-head">
+                <span className="aim__section-title">Chats</span>
+                <span className="aim__hint">{data.chats.length}</span>
               </div>
 
               {sortedChats.length === 0 ? (
-                <div className="ai-manager__chat-list-empty">Create your first chat to start talking to a local Ollama model.</div>
+                <div className="aim__chat-list-empty">
+                  No chats yet — click "+ New chat" to get started.
+                </div>
               ) : (
                 sortedChats.map(chat => (
                   <button
                     key={chat.id}
-                    className={`ai-manager__chat-item${chat.id === activeChat?.id ? ' ai-manager__chat-item--active' : ''}`}
+                    className={`aim__chat-item${chat.id === activeChat?.id ? ' aim__chat-item--active' : ''}`}
                     onClick={() => this.selectChat(chat.id)}
                   >
-                    <div className="ai-manager__chat-item-main">
-                      <div className="ai-manager__chat-item-title">{chat.title}</div>
-                      <div className="ai-manager__chat-item-meta">
-                        <span>{chat.model || 'No model'}</span>
+                    <div className="aim__chat-item-body">
+                      <div className="aim__chat-item-title">{chat.title}</div>
+                      <div className="aim__chat-item-meta">
+                        <span>{chat.model || '—'}</span>
+                        <span className="aim__chat-item-dot">·</span>
                         <span>{chat.messages.length} msgs</span>
+                        <span className="aim__chat-item-dot">·</span>
                         <span>{formatRelative(chat.updatedAt)}</span>
                       </div>
-                      <div className="ai-manager__chat-item-preview">{getChatPreview(chat)}</div>
+                      <div className="aim__chat-item-preview">{getChatPreview(chat)}</div>
                     </div>
                     <span
-                      className="ai-manager__button ai-manager__button--ghost ai-manager__chat-item-delete"
-                      onClick={event => {
-                        event.preventDefault()
-                        event.stopPropagation()
+                      className="aim__chat-item-del"
+                      role="button"
+                      aria-label="Delete chat"
+                      onClick={e => {
+                        e.preventDefault()
+                        e.stopPropagation()
                         this.deleteChat(chat.id)
                       }}
                     >
-                      Delete
+                      ✕
                     </span>
                   </button>
                 ))
@@ -783,225 +807,217 @@ class AiChatManagerTab extends React.Component<PluginTabProps, AiChatManagerStat
             </div>
           </aside>
 
-          <section className="ai-manager__main">
-            {activeChat ? (
+          {/* ── Main area ── */}
+          <section className="aim__main">
+            {activeChat && (
               <>
-                <div className="ai-manager__main-header">
-                  <div className="ai-manager__main-row">
-                    <div className="ai-manager__main-title-wrap">
-                      <input
-                        className="ai-manager__input ai-manager__main-title"
-                        value={activeChat.title}
-                        onChange={event => this.updateChat(activeChat.id, chat => ({
-                          ...chat,
-                          title: event.target.value || DEFAULT_TITLE,
-                          updatedAt: nowIso(),
-                        }))}
-                      />
-                      <div className="ai-manager__main-meta">
-                        <span className="ai-manager__pill"><strong>{activeChat.messages.length}</strong> messages</span>
-                        <span className="ai-manager__pill"><strong>{activeChat.model || 'unassigned'}</strong> model</span>
-                        {context.cwd && <span className="ai-manager__pill">cwd: <strong>{context.cwd}</strong></span>}
-                        <span className="ai-manager__pill">updated <strong>{formatRelative(activeChat.updatedAt)}</strong></span>
-                      </div>
-                    </div>
+                {/* Toolbar */}
+                <div className="aim__toolbar">
+                  <input
+                    className="aim__toolbar-title"
+                    value={activeChat.title}
+                    title="Click to rename this chat"
+                    onChange={e => this.updateChat(activeChat.id, chat => ({
+                      ...chat,
+                      title: e.target.value || DEFAULT_TITLE,
+                      updatedAt: nowIso(),
+                    }))}
+                  />
 
-                    <div className="ai-manager__main-actions">
-                      <button className="ai-manager__button" onClick={() => this.setState({ showSystemPrompt: !showSystemPrompt })}>
-                        {showSystemPrompt ? 'Hide system prompt' : 'Show system prompt'}
-                      </button>
-                      <button
-                        className="ai-manager__button ai-manager__button--danger"
-                        onClick={() => this.updateChat(activeChat.id, chat => ({
-                          ...chat,
-                          messages: [],
-                          updatedAt: nowIso(),
-                        }))}
-                        disabled={activeChat.messages.length === 0}
-                      >
-                        Clear chat
-                      </button>
-                    </div>
+                  <div className="aim__toolbar-sep" />
+                  <span className="aim__meta-badge">{activeChat.messages.length} msgs</span>
+
+                  <div className="aim__toolbar-right">
+                    <input
+                      className="aim__model-input"
+                      list="aim-models-list"
+                      value={activeChat.model}
+                      placeholder={data.defaultModel || models[0]?.name || 'model'}
+                      title="Select or type a model name"
+                      onChange={e => this.updateChat(activeChat.id, chat => ({
+                        ...chat,
+                        model: e.target.value,
+                        updatedAt: nowIso(),
+                      }))}
+                      onBlur={e => this.updateData(current => ({
+                        ...current,
+                        defaultModel: e.target.value.trim() || current.defaultModel,
+                      }))}
+                    />
+                    <datalist id="aim-models-list">
+                      {models.map(m => (
+                        <option key={m.name} value={m.name}>
+                          {[m.details?.parameter_size, m.details?.quantization_level, formatBytes(m.size)].filter(Boolean).join(' · ')}
+                        </option>
+                      ))}
+                    </datalist>
+
+                    <button
+                      className="aim__btn aim__btn--sm"
+                      onClick={() => this.setState({ showSystemPrompt: !showSystemPrompt })}
+                    >
+                      {showSystemPrompt ? 'Hide system' : 'System'}
+                    </button>
+
+                    <button
+                      className="aim__btn aim__btn--sm aim__btn--danger"
+                      onClick={() => this.updateChat(activeChat.id, chat => ({
+                        ...chat,
+                        messages: [],
+                        updatedAt: nowIso(),
+                      }))}
+                      disabled={activeChat.messages.length === 0}
+                    >
+                      Clear
+                    </button>
                   </div>
-
-                  <div className="ai-manager__settings-grid">
-                    <div className="ai-manager__field">
-                      <label className="ai-manager__label">Model</label>
-                      <input
-                        className="ai-manager__input"
-                        list="ai-manager-models"
-                        value={activeChat.model}
-                        placeholder={data.defaultModel || models[0]?.name || 'llama3.2'}
-                        onChange={event => this.updateChat(activeChat.id, chat => ({
-                          ...chat,
-                          model: event.target.value,
-                          updatedAt: nowIso(),
-                        }))}
-                        onBlur={event => this.updateData(current => ({
-                          ...current,
-                          defaultModel: event.target.value.trim() || current.defaultModel,
-                        }))}
-                      />
-                      <datalist id="ai-manager-models">
-                        {models.map(model => (
-                          <option key={model.name} value={model.name}>
-                            {[model.details?.parameter_size, model.details?.quantization_level, formatBytes(model.size)].filter(Boolean).join(' • ')}
-                          </option>
-                        ))}
-                      </datalist>
-                    </div>
-
-                    <div className="ai-manager__field">
-                      <label className="ai-manager__label">Endpoint snapshot</label>
-                      <div className="ai-manager__readout">{data.baseUrl}</div>
-                    </div>
-                  </div>
-
-                  {showSystemPrompt && (
-                    <div className="ai-manager__field">
-                      <label className="ai-manager__label">System prompt</label>
-                      <textarea
-                        className="ai-manager__textarea"
-                        rows={4}
-                        placeholder="Optional system behavior for this chat."
-                        value={activeChat.systemPrompt}
-                        onChange={event => this.updateChat(activeChat.id, chat => ({
-                          ...chat,
-                          systemPrompt: event.target.value,
-                          updatedAt: nowIso(),
-                        }))}
-                      />
-                    </div>
-                  )}
                 </div>
 
-                <div className="ai-manager__messages">
-                  {activeChat.messages.length === 0 ? (
-                    <div className="ai-manager__empty">
-                      <div className="ai-manager__empty-card">
-                        <div className="ai-manager__empty-title">Start a local conversation</div>
-                        <div className="ai-manager__empty-text">
-                          This tab talks directly to Ollama on your machine. Pick a model, write a prompt, and the conversation stays in CMD IDE between sessions.
-                        </div>
-                        <ul className="ai-manager__empty-list">
-                          <li>Discovered models appear from `GET /api/tags`.</li>
-                          <li>Completions are sent to `POST /api/chat` with `stream: false`.</li>
-                          <li>Each chat can keep its own model and system prompt.</li>
-                        </ul>
-                      </div>
+                {/* System prompt (toggled) */}
+                {showSystemPrompt && (
+                  <div className="aim__system-prompt">
+                    <label className="aim__label">System prompt</label>
+                    <textarea
+                      className="aim__textarea"
+                      rows={3}
+                      placeholder="Optional instructions prepended to every request in this chat…"
+                      value={activeChat.systemPrompt}
+                      onChange={e => this.updateChat(activeChat.id, chat => ({
+                        ...chat,
+                        systemPrompt: e.target.value,
+                        updatedAt: nowIso(),
+                      }))}
+                    />
+                  </div>
+                )}
 
+                {/* Messages */}
+                <div className="aim__messages">
+                  {activeChat.messages.length === 0 ? (
+                    <div className="aim__empty">
+                      <div className="aim__empty-icon">◎</div>
+                      <div>
+                        <div className="aim__empty-title">Start a conversation</div>
+                        <div className="aim__empty-text">
+                          Pick a model, type a message, and send. Chats are stored locally and persist between sessions.
+                        </div>
+                      </div>
                       {models.length > 0 && (
-                        <div className="ai-manager__empty-card">
-                          <div className="ai-manager__chat-list-title" style={{ marginBottom: 12 }}>Available models</div>
-                          <div className="ai-manager__chips">
-                            {models.map(model => (
-                              <span key={model.name} className="ai-manager__chip">
-                                {model.name}
-                                {model.details?.parameter_size ? ` • ${model.details.parameter_size}` : ''}
-                                {model.details?.quantization_level ? ` • ${model.details.quantization_level}` : ''}
-                                {model.size ? ` • ${formatBytes(model.size)}` : ''}
-                              </span>
-                            ))}
-                          </div>
+                        <div className="aim__empty-models">
+                          {models.map(m => (
+                            <span key={m.name} className="aim__chip">
+                              {m.name}
+                              {m.details?.parameter_size ? ` · ${m.details.parameter_size}` : ''}
+                              {m.size ? ` · ${formatBytes(m.size)}` : ''}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="ai-manager__stream">
-                      {activeChat.messages.map(message => (
+                    <>
+                      {activeChat.messages.map(msg => (
                         <div
-                          key={message.id}
-                          className={`ai-manager__message ai-manager__message--${message.role}${message.error ? ' ai-manager__message--error' : ''}`}
+                          key={msg.id}
+                          className={`aim__msg aim__msg--${msg.role}${msg.error ? ' aim__msg--error' : ''}`}
                         >
-                          <div className="ai-manager__avatar">{message.role === 'assistant' ? 'AI' : 'YOU'}</div>
-                          <div className="ai-manager__bubble">
-                            <div className="ai-manager__bubble-meta">
-                              <span>{message.role === 'assistant' ? 'Assistant' : 'User'}</span>
-                              <span>{formatRelative(message.createdAt)}</span>
+                          <div className="aim__msg-avatar">
+                            {msg.role === 'assistant' ? 'AI' : 'YOU'}
+                          </div>
+                          <div className="aim__msg-body">
+                            <div className="aim__msg-meta">
+                              <span>{msg.role === 'assistant' ? 'Assistant' : 'You'}</span>
+                              <span>·</span>
+                              <span>{formatRelative(msg.createdAt)}</span>
                             </div>
-                            <div className="ai-manager__bubble-content">
-                              {message.role === 'assistant'
-                                ? renderMessageContent(message.content, context.executeCommand ? code => context.executeCommand?.(code) : undefined)
-                                : message.content}
-                            </div>
-                            {message.thinking && (
-                              <div className="ai-manager__thinking">
-                                <div className="ai-manager__thinking-title">Thinking</div>
-                                <div className="ai-manager__thinking-body">{message.thinking}</div>
+                            <div className="aim__msg-bubble">
+                              <div className="aim__msg-text">
+                                {msg.role === 'assistant'
+                                  ? renderMessageContent(
+                                      msg.content,
+                                      context.executeCommand ? code => context.executeCommand?.(code) : undefined
+                                    )
+                                  : msg.content}
                               </div>
-                            )}
+                              {msg.thinking && (
+                                <div className="aim__thinking">
+                                  <div className="aim__thinking-label">Thinking</div>
+                                  <div className="aim__thinking-body">{msg.thinking}</div>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       ))}
 
                       {sendingChatId === activeChat.id && (
-                        <div className="ai-manager__message ai-manager__message--assistant">
-                          <div className="ai-manager__avatar">AI</div>
-                          <div className="ai-manager__bubble">
-                            <div className="ai-manager__spinner">Waiting for Ollama...</div>
+                        <div className="aim__msg aim__msg--assistant">
+                          <div className="aim__msg-avatar">AI</div>
+                          <div className="aim__msg-body">
+                            <div className="aim__msg-meta"><span>Assistant</span></div>
+                            <div className="aim__msg-bubble">
+                              <div className="aim__spinner">Waiting for Ollama…</div>
+                            </div>
                           </div>
                         </div>
                       )}
 
                       <div ref={this.bottomRef} />
-                    </div>
+                    </>
                   )}
                 </div>
 
-                <div className="ai-manager__composer">
-                  <div className="ai-manager__composer-box">
-                    <div className="ai-manager__composer-row">
-                      <textarea
-                        className="ai-manager__composer-input"
-                        placeholder="Message your local model..."
-                        value={activeChat.draft}
-                        onChange={event => this.updateChat(activeChat.id, chat => ({
-                          ...chat,
-                          draft: event.target.value,
-                        }))}
-                        onKeyDown={event => {
-                          if (event.key === 'Enter' && !event.shiftKey) {
-                            event.preventDefault()
-                            this.sendMessage().catch(() => {})
-                          }
-                        }}
-                      />
-                    </div>
-                    <div className="ai-manager__composer-actions">
-                      <div className="ai-manager__composer-meta">
-                        <span className="ai-manager__kbd">Enter</span>
+                {/* Composer */}
+                <div className="aim__composer">
+                  <div className="aim__composer-box">
+                    <textarea
+                      className="aim__composer-input"
+                      placeholder={`Message ${activeChat.model || 'your model'}…`}
+                      value={activeChat.draft}
+                      onChange={e => this.updateChat(activeChat.id, chat => ({
+                        ...chat,
+                        draft: e.target.value,
+                      }))}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          this.sendMessage().catch(() => {})
+                        }
+                      }}
+                    />
+                    <div className="aim__composer-footer">
+                      <div className="aim__composer-hints">
+                        <span className="aim__kbd">↵</span>
                         <span>send</span>
-                        <span className="ai-manager__kbd">Shift + Enter</span>
+                        <span className="aim__kbd" style={{ marginLeft: 5 }}>⇧↵</span>
                         <span>newline</span>
                       </div>
 
-                      <div className="ai-manager__button-row">
+                      <div className="aim__composer-actions">
                         {sendingChatId === activeChat.id ? (
                           <button
-                            className="ai-manager__button ai-manager__button--danger ai-manager__send"
+                            className="aim__btn aim__btn--sm aim__btn--danger"
                             onClick={() => this.abortController?.abort()}
                           >
-                            Stop request
+                            Stop
                           </button>
                         ) : (
                           <button
-                            className="ai-manager__button ai-manager__button--primary ai-manager__send"
+                            className="aim__btn aim__btn--sm aim__btn--primary"
                             onClick={() => this.sendMessage().catch(() => {})}
-                            disabled={!activeChat.draft.trim() || !(activeChat.model.trim() || data.defaultModel || models[0]?.name)}
+                            disabled={!canSend}
                           >
-                            Send to Ollama
+                            Send
                           </button>
                         )}
                       </div>
                     </div>
                   </div>
-                  <div className="ai-manager__footer-note">
-                    Local chats are stored in browser storage under `{STORAGE_KEY}`.
-                  </div>
                 </div>
               </>
-            ) : null}
+            )}
           </section>
+
         </div>
       </div>
     )
