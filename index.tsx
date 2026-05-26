@@ -1034,10 +1034,7 @@ const plugin: Plugin = {
   tabTitle: 'AI Chat Manager',
   TabComponent: AiChatManagerTab,
   commands: [
-    {
-      name: 'ai',
-      description: 'Open AI Chat Manager',
-    },
+    { name: 'ai', description: 'open AI Chat Manager tab' },
   ],
   checkRequirements: () => null,
 }

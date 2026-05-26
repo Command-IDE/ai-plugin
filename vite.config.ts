@@ -6,20 +6,35 @@ import { fileURLToPath } from 'url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    // Classic JSX runtime so the bundle uses React.createElement from the
+    // global window.React rather than importing from 'react/jsx-runtime'.
+    react({ jsxRuntime: 'classic' }),
+  ],
   resolve: {
     alias: {
       '@cmdide/plugin-sdk': path.resolve(__dirname, '../plugin-sdk/index.ts'),
     },
   },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+  },
   build: {
     lib: {
       entry: path.resolve(__dirname, 'index.tsx'),
-      formats: ['es'],
+      formats: ['iife'],
+      name: 'window.__cmdide_plugin__',
       fileName: () => 'index.js',
     },
     rollupOptions: {
-      external: [],
+      // React is provided by the host app via window.React — do not bundle it.
+      external: ['react', 'react-dom'],
+      output: {
+        globals: {
+          react: 'React',
+          'react-dom': 'ReactDOM',
+        },
+      },
     },
     outDir: 'dist',
     minify: true,
