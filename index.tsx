@@ -1,5 +1,5 @@
 import React from 'react'
-import type { Plugin, PluginTabProps } from '@cmdide/plugin-sdk'
+import type { Plugin, PluginTabProps } from '@binder/plugin-sdk'
 
 const STORAGE_KEY = 'ai-plugin:chat-manager'
 const DEFAULT_BASE_URL = 'http://localhost:11434'
@@ -1028,7 +1028,7 @@ const plugin: Plugin = {
   id: 'ai',
   name: 'AI Chat Manager',
   description: 'Local Ollama chat manager with a two-panel workspace and persistent multi-chat sessions.',
-  author: 'Command-IDE',
+  author: 'BinderTools',
   version: '1.0.0',
   tabType: 'ai',
   tabTitle: 'AI Chat Manager',

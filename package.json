@@ -1,8 +1,8 @@
 {
-  "name": "@cmdide/plugin-ai-chat-manager",
+  "name": "@binder/plugin-ai-chat-manager",
   "version": "1.0.0",
-  "description": "AI Chat Manager for CMD IDE with locally hosted Ollama models, multi-chat persistence, and a two-panel workspace.",
-  "author": "Command-IDE",
+  "description": "AI Chat Manager for Binder with locally hosted Ollama models, multi-chat persistence, and a two-panel workspace.",
+  "author": "BinderTools",
   "pluginId": "ai",
   "type": "module",
   "scripts": {

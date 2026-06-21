@@ -1,6 +1,6 @@
 # AI Chat Manager Plugin
 
-`AI Chat Manager` is a CMD IDE plugin that brings locally hosted Ollama chats into the app with a dedicated two-panel workspace:
+`AI Chat Manager` is a Binder plugin that brings locally hosted Ollama chats into the app with a dedicated two-panel workspace:
 
 - Left panel: chat list, Ollama connection, endpoint, and model discovery
 - Right panel: the active conversation, per-chat model, system prompt, and composer
@@ -39,4 +39,4 @@ npm install
 npm run build
 ```
 
-That produces `dist/index.js`, which CMD IDE's plugin loader expects.
+That produces `dist/index.js`, which Binder's plugin loader expects.
